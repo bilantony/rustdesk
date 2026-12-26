@@ -2515,7 +2515,38 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+fn apply_miadesk_config() {
+    const SERVER: &str = "169.58.93.53";
+    const SERVER_KEY: &str = "lp1cFgKWrfFfFgWhpdKhL4aURMpD4AbA58ldXDrC0Oo=";
+
+    *config::APP_NAME.write().unwrap() = "MiaDesk".to_owned();
+    config::HARD_SETTINGS.write().unwrap().extend(
+        [
+            ("conn-type", "incoming"),
+            ("disable-installation", "Y"),
+            ("disable-settings", "Y"),
+            ("disable-account", "Y"),
+            ("disable-ab", "Y"),
+        ]
+        .map(|(k, v)| (k.to_owned(), v.to_owned())),
+    );
+    config::BUILTIN_SETTINGS.write().unwrap().insert(
+        keys::OPTION_QUIT_BUTTON_TEXT.to_owned(),
+        "Cerrar soporte".to_owned(),
+    );
+    config::OVERWRITE_SETTINGS.write().unwrap().extend(
+        [
+            ("custom-rendezvous-server", SERVER),
+            ("relay-server", SERVER),
+            ("key", SERVER_KEY),
+            ("verification-method", "use-temporary-password"),
+        ]
+        .map(|(k, v)| (k.to_owned(), v.to_owned())),
+    );
+}
+
 pub fn load_custom_client() {
+    apply_miadesk_config();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
