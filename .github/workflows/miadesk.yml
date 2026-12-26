@@ -121,11 +121,14 @@ jobs:
           popd
           mkdir -p output
           mv ./target/release/rustdesk-portable-packer.exe ./output/miadesk.exe
-          sha256sum ./output/miadesk.exe
+          # Variante admin: mismo binario, pero el nombre con "admin" activa
+          # el perfil cliente completo (ver apply_miadesk_config en src/common.rs).
+          cp ./output/miadesk.exe ./output/miadesk-admin.exe
+          sha256sum ./output/miadesk.exe ./output/miadesk-admin.exe
 
       - name: Upload MiaDesk
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: miadesk-windows-x64
-          path: ./output/miadesk.exe
+          path: ./output/
           if-no-files-found: error

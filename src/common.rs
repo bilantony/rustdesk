@@ -2520,6 +2520,34 @@ fn apply_miadesk_config() {
     const SERVER_KEY: &str = "lp1cFgKWrfFfFgWhpdKhL4aURMpD4AbA58ldXDrC0Oo=";
 
     *config::APP_NAME.write().unwrap() = "MiaDesk".to_owned();
+
+    // Servidor y key siempre compilados: agente y cliente salen por el mismo
+    // hbbs/hbbr sin configurar nada.
+    config::OVERWRITE_SETTINGS.write().unwrap().extend(
+        [
+            ("custom-rendezvous-server", SERVER),
+            ("relay-server", SERVER),
+            ("key", SERVER_KEY),
+        ]
+        .map(|(k, v)| (k.to_owned(), v.to_owned())),
+    );
+
+    // Variante admin (operador de soporte): el mismo fuente compilado y
+    // renombrado a *admin*.exe corre como cliente completo — puede iniciar
+    // conexiones salientes hacia los agentes.
+    let is_admin = std::env::current_exe()
+        .ok()
+        .and_then(|p| {
+            p.file_stem()
+                .map(|s| s.to_string_lossy().to_lowercase().contains("admin"))
+        })
+        .unwrap_or(false);
+    if is_admin {
+        return;
+    }
+
+    // Perfil agente (lado del cliente): solo recibe conexiones, sin instalar
+    // nada y sin acceso a settings.
     config::HARD_SETTINGS.write().unwrap().extend(
         [
             ("conn-type", "incoming"),
@@ -2534,14 +2562,9 @@ fn apply_miadesk_config() {
         keys::OPTION_QUIT_BUTTON_TEXT.to_owned(),
         "Cerrar soporte".to_owned(),
     );
-    config::OVERWRITE_SETTINGS.write().unwrap().extend(
-        [
-            ("custom-rendezvous-server", SERVER),
-            ("relay-server", SERVER),
-            ("key", SERVER_KEY),
-            ("verification-method", "use-temporary-password"),
-        ]
-        .map(|(k, v)| (k.to_owned(), v.to_owned())),
+    config::OVERWRITE_SETTINGS.write().unwrap().insert(
+        "verification-method".to_owned(),
+        "use-temporary-password".to_owned(),
     );
 }
 
