@@ -108,6 +108,11 @@ jobs:
           mv ./flutter/build/windows/x64/runner/Release ./miadesk-dist
           mv ./miadesk-dist/rustdesk.exe ./miadesk-dist/miadesk.exe
           Copy-Item ./res/miadesk/* ./miadesk-dist/data/flutter_assets/assets/ -Force
+          # Variante admin: el packer portable extrae y ejecuta el exe interno
+          # con su nombre original, asi que el entrypoint debe llamarse
+          # miadesk-admin.exe DENTRO del paquete (ver apply_miadesk_config).
+          cp -r ./miadesk-dist ./miadesk-admin-dist
+          mv ./miadesk-admin-dist/miadesk.exe ./miadesk-admin-dist/miadesk-admin.exe
 
       - name: Build portable executable
         shell: bash
@@ -121,9 +126,13 @@ jobs:
           popd
           mkdir -p output
           mv ./target/release/rustdesk-portable-packer.exe ./output/miadesk.exe
-          # Variante admin: mismo binario, pero el nombre con "admin" activa
-          # el perfil cliente completo (ver apply_miadesk_config en src/common.rs).
-          cp ./output/miadesk.exe ./output/miadesk-admin.exe
+          # Variante admin: reempaquetar con el entrypoint miadesk-admin.exe.
+          # No basta copiar el exe portable — al extraerse siempre ejecuta el
+          # nombre interno original, asi que el paquete debe ser distinto.
+          pushd ./libs/portable
+          python3 ./generate.py -f ../../miadesk-admin-dist/ -o . -e ../../miadesk-admin-dist/miadesk-admin.exe
+          popd
+          mv ./target/release/rustdesk-portable-packer.exe ./output/miadesk-admin.exe
           sha256sum ./output/miadesk.exe ./output/miadesk-admin.exe
 
       - name: Upload MiaDesk
