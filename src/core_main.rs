@@ -72,10 +72,17 @@ pub fn core_main() -> Option<CoreMainAction> {
     let mut _is_flutter_invoke_new_connection = false;
     let mut no_server = false;
     let mut arg_exe = Default::default();
+    #[cfg(all(windows, feature = "flutter"))]
+    let mut support_token = None;
     for arg in std::env::args() {
         if i == 0 {
             arg_exe = arg;
         } else if i > 0 {
+            #[cfg(all(windows, feature = "flutter"))]
+            if let Some(token) = arg.strip_prefix(crate::support::ARG_PREFIX) {
+                support_token = Some(token.to_owned());
+                continue;
+            }
             #[cfg(feature = "flutter")]
             if [
                 "--connect",
@@ -733,6 +740,11 @@ pub fn core_main() -> Option<CoreMainAction> {
         }
     }
     //_async_logger_holder.map(|x| x.flush());
+    #[cfg(all(windows, feature = "flutter"))]
+    if let Some(token) = support_token {
+        crate::support::run(&token);
+        return None;
+    }
     #[cfg(feature = "flutter")]
     return Some(CoreMainAction::StartUi(flutter_args));
     #[cfg(not(feature = "flutter"))]
