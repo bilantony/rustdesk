@@ -2521,6 +2521,12 @@ fn apply_miadesk_config() {
 
     *config::APP_NAME.write().unwrap() = "MiaDesk".to_owned();
 
+    // Marca propia: sin la linea "Con tecnologia de RustDesk" en la UI.
+    config::BUILTIN_SETTINGS.write().unwrap().insert(
+        keys::OPTION_HIDE_POWERED_BY_ME.to_owned(),
+        "Y".to_owned(),
+    );
+
     // Servidor y key siempre compilados: agente y cliente salen por el mismo
     // hbbs/hbbr sin configurar nada.
     config::OVERWRITE_SETTINGS.write().unwrap().extend(
