@@ -74,6 +74,8 @@ pub fn core_main() -> Option<CoreMainAction> {
     let mut arg_exe = Default::default();
     #[cfg(all(windows, feature = "flutter"))]
     let mut support_token = None;
+    #[cfg(all(windows, feature = "flutter"))]
+    let mut uni_link_arg: Option<String> = None;
     for arg in std::env::args() {
         if i == 0 {
             arg_exe = arg;
@@ -81,6 +83,13 @@ pub fn core_main() -> Option<CoreMainAction> {
             #[cfg(all(windows, feature = "flutter"))]
             if let Some(token) = arg.strip_prefix(crate::support::ARG_PREFIX) {
                 support_token = Some(token.to_owned());
+                continue;
+            }
+            // Link posicional miadesk://... llega cuando el navegador invoca el
+            // protocolo registrado; se procesa aparte (ver mas abajo).
+            #[cfg(all(windows, feature = "flutter"))]
+            if arg.starts_with(&crate::get_uri_prefix()) {
+                uni_link_arg = Some(arg.clone());
                 continue;
             }
             #[cfg(feature = "flutter")]
@@ -151,6 +160,24 @@ pub fn core_main() -> Option<CoreMainAction> {
     #[cfg(feature = "flutter")]
     if _is_flutter_invoke_new_connection {
         return core_main_invoke_new_connection(std::env::args()).map(CoreMainAction::StartUi);
+    }
+    // Deep link del navegador (miadesk://connect/<id>?password=...): si ya hay
+    // una ventana abierta se le reenvia y este proceso muere; si no, arranque
+    // en frio — el link va en flutter_args y handleUriLink(cmdArgs) lo conecta.
+    #[cfg(all(windows, feature = "flutter"))]
+    if let Some(link) = uni_link_arg {
+        use winapi::um::winuser::WM_USER;
+        let res = crate::platform::send_message_to_hnwd(
+            &crate::platform::FLUTTER_RUNNER_WIN32_WINDOW_CLASS,
+            &crate::get_app_name(),
+            (WM_USER + 2) as _, // referred from unilinks desktop pub
+            link.as_str(),
+            false,
+        );
+        if res {
+            return None;
+        }
+        flutter_args.push(link);
     }
     let click_setup = cfg!(windows) && args.is_empty() && crate::common::is_setup(&arg_exe);
     if click_setup && !config::is_disable_installation() {

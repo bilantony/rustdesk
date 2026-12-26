@@ -2549,6 +2549,8 @@ fn apply_miadesk_config() {
         })
         .unwrap_or(false);
     if is_admin {
+        #[cfg(windows)]
+        register_uri_scheme();
         return;
     }
 
@@ -2572,6 +2574,29 @@ fn apply_miadesk_config() {
         "verification-method".to_owned(),
         "use-temporary-password".to_owned(),
     );
+}
+
+// Registra el esquema miadesk:// en HKCU (no requiere admin) apuntando a este
+// exe, para que el boton "Conectar" del panel web abra la conexion directo.
+// La ruta es la del exe extraido en %LOCALAPPDATA%, estable entre ejecuciones.
+#[cfg(windows)]
+fn register_uri_scheme() {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+    let exe = match std::env::current_exe() {
+        Ok(p) => p,
+        Err(_) => return,
+    };
+    let scheme = get_app_name().to_lowercase();
+    let base = format!("Software\\Classes\\{scheme}");
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    if let Ok((key, _)) = hkcu.create_subkey(&base) {
+        let _ = key.set_value("", &format!("URL:{} Protocol", get_app_name()));
+        let _ = key.set_value("URL Protocol", &"");
+    }
+    if let Ok((cmd, _)) = hkcu.create_subkey(format!("{base}\\shell\\open\\command")) {
+        let _ = cmd.set_value("", &format!("\"{}\" \"%1\"", exe.display()));
+    }
 }
 
 pub fn load_custom_client() {
