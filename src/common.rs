@@ -2527,6 +2527,13 @@ fn apply_miadesk_config() {
         "Y".to_owned(),
     );
 
+    // Servidor compilado y fijo: la pestaña Network de settings no aplica a
+    // una version personalizada y solo expone la infraestructura a manipulacion.
+    config::BUILTIN_SETTINGS.write().unwrap().insert(
+        "hide-network-settings".to_owned(),
+        "Y".to_owned(),
+    );
+
     // Servidor y key siempre compilados: agente y cliente salen por el mismo
     // hbbs/hbbr sin configurar nada.
     config::OVERWRITE_SETTINGS.write().unwrap().extend(
